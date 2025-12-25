@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQUILES | ERROR LÓGICO V2</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;900&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #00f2ff;
+            --secondary-purple: #bc00ff;
+            --background-dark: #020204;
+            --panel-bg: rgba(20, 25, 45, 0.85); /* Fondo del panel oscuro */
+            --text-light: #e0e0e0;
+            --text-muted: #8a99b5;
+            --error-red: #ff4b4b;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            background: var(--background-dark);
+            color: var(--text-light);
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1500px; /* Perspectiva 3D */
+        }
+
+        /* Fondo de código animado (replica la imagen) */
+        #code-background {
+            position: fixed; inset: 0; z-index: -2;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px; line-height: 1.2;
+            color: rgba(0, 242, 255, 0.04); /* Color verde/azul claro y tenue */
+            white-space: pre-wrap; /* Permite saltos de línea y wrapping */
+            overflow: hidden;
+            animation: scrollCode 60s linear infinite; /* Animación de scroll */
+            text-shadow: 0 0 5px rgba(0, 242, 255, 0.02); /* Suave brillo */
+        }
+
+        @keyframes scrollCode {
+            0% { transform: translateY(0%); }
+            100% { transform: translateY(-100%); } /* Ajustado para que el código se desplace */
+        }
+
+        /* Partículas flotantes */
+        #particles-js { position: fixed; inset: 0; z-index: -1; opacity: 0.6; }
+
+        /* Música de fondo (se activa al primer clic) */
+        #music-iframe { display: none; }
+
+        /* Notificaciones estilo 'Pill' como en la imagen */
+        .notif-pill {
+            position: fixed;
+            background: rgba(0, 242, 255, 0.1); /* Fondo más claro */
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 242, 255, 0.3); /* Borde claro */
+            padding: 8px 15px;
+            border-radius: 20px; /* Más redondeado */
+            font-size: 0.7rem;
+            color: var(--text-light);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            animation: notifAppear 4s ease-out forwards;
+            z-index: 5000;
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        @keyframes notifAppear {
+            0% { opacity: 0; transform: scale(0.7) translateY(20px); }
+            15% { opacity: 1; transform: scale(1) translateY(0); }
+            85% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+        /* Panel principal (replicado de la imagen) */
+        .elite-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(35px); /* Desenfoque intenso */
+            border: 1px solid rgba(255, 255, 255, 0.1); /* Borde sutil */
+            border-radius: 20px; /* Bordes redondeados */
+            padding: 40px;
+            width: 700px; /* Ancho según la imagen */
+            height: 500px; /* Altura según la imagen */
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8), /* Sombra profunda */
+                        inset 0 0 30px rgba(0, 242, 255, 0.05); /* Brillo interno */
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* Dos columnas */
+            grid-template-rows: auto 1fr auto auto; /* Filas para header, contenido, consola, botón */
+            gap: 20px 40px; /* Espaciado entre elementos */
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Cabecera del panel (diseño de la imagen) */
+        .panel-header {
+            grid-column: span 2; /* Ocupa ambas columnas */
+            display: flex; align-items: center;
+            background: rgba(0,0,0,0.3); /* Fondo oscuro en la cabecera */
+            padding: 15px 25px;
+            margin: -40px -40px 0px -40px; /* Margen negativo para que sobresalga */
+            border-top-left-radius: 20px; border-top-right-radius: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            transform: translateZ(20px); /* Ligeramente elevado */
+            justify-content: space-between; /* Iconos a la derecha */
+        }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-logo { font-size: 1.8rem; font-weight: 700; color: var(--text-light); }
+        .header-title { font-size: 1.5rem; color: var(--text-muted); margin-left: 20px; }
+        .header-subtitle { font-size: 0.9rem; color: var(--text-muted); margin-left: 10px; }
+        .header-icons { display: flex; gap: 10px; color: var(--text-muted); font-size: 1.2rem; }
+
+        /* Contenido de la primera fase (input y selects) */
+        #step-1 {
+            grid-column: span 2; /* Ocupa ambas columnas */
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px 40px;
+            align-items: start;
+        }
+
+        .field-group { text-align: left; transform: translateZ(10px); }
+        .label { font-size: 0.75rem; color: var(--primary-blue); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        input, select {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 12px;
+            color: var(--text-light);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-family: 'Outfit', sans-serif;
+            outline: none;
+            transition: 0.3s;
+        }
+        input:focus, select:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.2);
+        }
+
+        /* Sección de proceso (segunda fase) */
+        #step-2 {
+            display: none; /* Oculto por defecto */
+            grid-column: span 2; /* Ocupa ambas columnas */
+            grid-row: 2 / span 3; /* Desde la segunda fila hasta el final */
+            display: grid;
+            grid-template-rows: auto auto 1fr auto;
+            gap: 15px;
+            align-items: start;
+        }
+
+        .perc-display {
+            font-family: 'Outfit', sans-serif;
+            font-size: 4.5rem;
+            font-weight: 900;
+            color: var(--primary-blue);
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.4);
+            margin: 0;
+            text-align: center;
+            grid-column: span 2;
+        }
+
+        .progress-section {
+            grid-column: span 2;
+            text-align: left;
+            margin-bottom: 10px;
+        }
+        .progress-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; }
+        .progress-bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+        .progress-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary-blue), var(--secondary-purple)); transition: width 0.1s linear; }
+
+        .console-output {
+            grid-column: span 2;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: #b0c0d9;
+            height: 120px; /* Altura fija para la consola */
+            overflow-y: scroll; /* Scroll si hay mucho texto */
+            white-space: pre-wrap;
+            line-height: 1.4;
+            transform: translateZ(5px);
+            text-align: left;
+        }
+        .console-output::-webkit-scrollbar { display: none; } /* Ocultar scrollbar */
+
+        .console-entry { margin-bottom: 5px; border-left: 2px solid var(--primary-blue); padding-left: 8px; }
+        .error-entry { color: var(--error-red); border-left-color: var(--error-red); }
+
+        /* Botón (BTN-PHANTOM) */
+        .btn-phantom {
+            grid-column: span 2; /* Ocupa ambas columnas */
+            background: linear-gradient(45deg, var(--primary-blue), var(--secondary-purple));
+            color: var(--text-light);
+            border: none;
+            padding: 15px;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            transition: 0.3s ease;
+            transform: translateZ(20px);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+            margin-top: 15px; /* Espacio superior */
+        }
+        .btn-phantom:hover {
+            transform: translateZ(30px) translateY(-2px);
+            filter: brightness(1.1);
+            box-shadow: 0 0 40px rgba(0, 242, 255, 0.4);
+        }
+
+        /* Efecto de falla (más intenso) */
+        .system-failure {
+            animation: glitchEffect 0.1s infinite;
+            filter: hue-rotate(200deg) contrast(1.5);
+        }
+        @keyframes glitchEffect {
+            0% { transform: translate(5px, 5px) rotate(1deg); }
+            25% { transform: translate(-5px, -5px) rotate(-1deg); }
+            50% { transform: translate(5px, -5px) rotate(1deg); }
+            75% { transform: translate(-5px, 5px) rotate(-1deg); }
+            100% { transform: translate(0,0) rotate(0deg); }
+        }
+    </style>
+</head>
+<body>
+
+<iframe id="music-iframe" style="display:none" width="0" height="0" src="https://www.youtube.com/embed/n_Lp0D-eWkI?autoplay=1&loop=1&playlist=n_Lp0D-eWkI" frameborder="0" allow="autoplay"></iframe>
+
+<div id="code-background"></div>
+<div id="particles-js"></div>
+
+<div id="notif-container"></div>
+
+<div class="elite-panel" id="main-panel">
+    <div class="panel-header">
+        <div class="header-left">
+            <span class="header-logo">AQUILES</span>
+            <span class="header-title">ERROR LÓGICO V2</span>
+            <span class="header-subtitle">SUBTITLE</span>
+        </div>
+        <div class="header-icons">
+            <span>⚙️</span>
+            <span>💡</span>
+            <span>🔒</span>
+        </div>
+    </div>
+
+    <div id="step-1-content">
+        <div class="field-group">
+            <div class="label">Input</div>
+            <input type="text" id="uid-input" placeholder="User Identification">
+        </div>
+        <div class="field-group">
+            <div class="label">BoboBotion</div>
+            <select id="region-select">
+                <option>NA (North America)</option>
+                <option>SA (South America)</option>
+                <option>EU (Europe)</option>
+            </select>
+        </div>
+        <div class="field-group">
+            <div class="label">Status</div>
+            <input type="text" value="Wellie1" readonly>
+        </div>
+        <div class="field-group">
+            <div class="label">Touliem to Wond</div>
+            <select id="amount-select">
+                <option>1000</option>
+                <option>2000</option>
+                <option>5000</option>
+            </select>
+        </div>
+        
+        <button class="btn-phantom" onclick="startDiamondProcess()">BTN PHANTOM</button>
+    </div>
+
+    <div id="step-2-content" style="display: none;">
+        <p class="perc-display" id="percentage-display">000%</p>
+        
+        <div class="progress-section">
+            <div class="progress-label">Status Msg</div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar"></div></div>
+        </div>
+        
+        <div class="console-output" id="console-output">
+            </div>
+
+        <button class="btn-phantom" style="margin-top: 15px;" onclick="location.reload()">REINTENTAR</button>
+    </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/particles.js/2.0.0/particles.min.js"></script>
+<script>
+    // --- PARTÍCULAS DE FONDO ---
+    particlesJS("particles-js", {
+        "particles": {
+            "number": { "value": 70 },
+            "color": { "value": ["#00f2ff", "#bc00ff"] },
+            "opacity": { "value": 0.2 },
+            "size": { "value": 1.5 },
+            "line_linked": { "enable": true, "distance": 180, "color": "#00f2ff", "opacity": 0.1 },
+            "move": { "speed": 1 }
+        }
+    });
+
+    // --- CÓDIGO DE FONDO ANIMADO ---
+    const backgroundCodeEl = document.getElementById('code-background');
+    const randomCodeChars = "0123456789ABCDEF!@#$%^&*()_+-=[]{}|;':\",.<>/?";
+    const generateRandomCodeLine = () => {
+        let line = '';
+        for (let i = 0; i < 100; i++) { // Longitud de la línea
+            line += randomCodeChars[Math.floor(Math.random() * randomCodeChars.length)];
+        }
+        return line;
+    };
+
+    let codeContent = '';
+    for (let i = 0; i < 50; i++) { // Generar varias líneas iniciales
+        codeContent += generateRandomCodeLine() + '\n';
+    }
+    backgroundCodeEl.innerText = codeContent;
+
+    // --- NOTIFICACIONES LATERALES (como en la imagen) ---
+    const notifContainer = document.getElementById('notif-container');
+    const userNames = ["HATT_YMAE", "LAOT_TMAE", "RAC_TMAE"];
+    const notifTexts = [
+        "SUBTYTLR & PLICULA/CERZAE APNLWR. MZS1: EANR PRESI SER N RGA.",
+        "BRIGNTWRTBLR.BLUC, BLIC,ASJIKPIETOS A OLIE GRDK GRDA.",
+        "ZHUGES SLIICE. EMBEEZIS.RU, MSTED TREK, KRIOR."
+    ];
+
+    function createNotif() {
+        const index = Math.floor(Math.random() * userNames.length);
+        const name = userNames[index];
+        const text = notifTexts[index];
+        
+        const notif = document.createElement('div');
+        notif.className = 'notif-pill';
+        notif.style.top = `${Math.random() * 70 + 10}%`; // Posición vertical aleatoria
+        notif.style.left = `${Math.random() * 5 + 5}%`; // Más a la izquierda para el grupo de la izquierda
+        if (Math.random() > 0.5) { // 50% de probabilidad de que aparezca a la derecha
+            notif.style.left = '';
+            notif.style.right = `${Math.random() * 5 + 5}%`;
+        }
+
+        notif.innerHTML = `<span>●</span><b>${name}:</b> ${text}`;
+        notifContainer.appendChild(notif);
+
+        setTimeout(() => notif.remove(), 4000);
+    }
+    setInterval(createNotif, 2000); // Nuevas notificaciones cada 2 segundos
+
+    // --- EFECTO 3D DE MOVIMIENTO DE RATÓN ---
+    const mainPanel = document.getElementById('main-panel');
+    document.addEventListener('mousemove', (e) => {
+        const x = (window.innerWidth / 2 - e.pageX) / 40;
+        const y = (window.innerHeight / 2 - e.pageY) / 40;
+        mainPanel.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+    });
+
+    // --- LÓGICA DEL PROCESO DE DIAMANTES ---
+    function startDiamondProcess() {
+        const userId = document.getElementById('uid-input').value;
+        if (!userId || userId.length < 5) {
+            alert("Por favor, introduce una ID de usuario válida.");
+            return;
+        }
+
+        document.getElementById('step-1-content').style.display = 'none';
+        document.getElementById('step-2-content').style.display = 'grid'; // Mostrar como grid
+
+        const percentageDisplay = document.getElementById('percentage-display');
+        const progressBar = document.getElementById('progress-bar');
+        const consoleOutput = document.getElementById('console-output');
+        consoleOutput.innerHTML = ''; // Limpiar consola
+
+        let percentage = 0;
+        const processLogs = [
+            "[INIT] System reboot initiated...",
+            "[BIOS] Initializing core modules...",
+            "[CONN] Attempting secure link to GARENA_CLUSTER_ALPHA...",
+            "[AUTH] Authenticating user ID: " + userId + "...",
+            "[OK] User ID validated. Access granted.",
+            "[INFO] Querying diamond balance for account...",
+            "[INJECT] Preparing injection payload (Type: DIAMOND_PACKET_V3)...",
+            "[DATA] Encrypting 20000 units payload with AES-256...",
+            "[NETWORK] Establishing direct tunnel via PROXY_NODE_GAMMA...",
+            "[TRANSFER] Sending data packets to target account...",
+            "[VERIFY] Cross-referencing checksums...",
+            "[CRITICAL] CHECKSUM MISMATCH. Data integrity compromised!",
+            "[ERROR] AUTHENTICATION_FAIL: Signature verification failed.",
+            "[ALERT] EXTERNAL_INTERVENTION_DETECTED! Possible IP conflict.",
+            "[SECURITY] System integrity breach. Initiating rollback...",
+            "[FINAL] ERROR LÓGICO V2: REQUERIDA VERIFICACIÓN MANUAL."
+        ];
+        let logIndex = 0;
+
+        const processInterval = setInterval(() => {
+            percentage += Math.floor(Math.random() * 3) + 1; // Incremento aleatorio
+            if (percentage >= 100) {
+                percentage = 100;
+                clearInterval(processInterval);
+                mainPanel.classList.add('system-failure'); // Activar efecto de falla
+                
+                // Asegurarse de que todos los logs se muestren
+                while(logIndex < processLogs.length) {
+                    const entry = document.createElement('div');
+                    entry.className = 'console-entry' + (processLogs[logIndex].includes("[ERROR]") || processLogs[logIndex].includes("[CRITICAL]") || processLogs[logIndex].includes("[ALERT]") || processLogs[logIndex].includes("[FINAL]") ? ' error-entry' : '');
+                    entry.innerText = processLogs[logIndex];
+                    consoleOutput.appendChild(entry);
+                    consoleOutput.scrollTop = consoleOutput.scrollHeight;
+                    logIndex++;
+                }
+
+                percentageDisplay.innerText = "ERROR!"; // Mostrar "ERROR!" al final
+                progressBar.style.width = "100%"; // Barra llena para indicar el error
+                
+                setTimeout(() => {
+                    window.location.href = "TU_LINK_AQUI"; // Redirigir a la verificación
+                }, 4000);
+            }
+
+            percentageDisplay.innerText = `${percentage.toString().padStart(3, '0')}%`;
+            progressBar.style.width = percentage + "%";
+
+            if (logIndex < processLogs.length && (percentage % 7 === 0 || percentage === 1)) { // Mostrar logs más seguido
+                const entry = document.createElement('div');
+                entry.className = 'console-entry' + (processLogs[logIndex].includes("[ERROR]") || processLogs[logIndex].includes("[CRITICAL]") || processLogs[logIndex].includes("[ALERT]") ? ' error-entry' : '');
+                entry.innerText = processLogs[logIndex];
+                consoleOutput.appendChild(entry);
+                consoleOutput.scrollTop = consoleOutput.scrollHeight; // Scroll automático
+                logIndex++;
+            }
+        }, 100); // Actualización más rápida
+    }
+</script>
+</body>
+</html>
